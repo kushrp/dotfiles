@@ -40,6 +40,12 @@ if ! /usr/bin/shlock -p $$ -f "$lock_file"; then
     exit 75
   fi
 
+  # The holder can release between shlock and the read above; a vanished file is a handoff, not a stale lock.
+  if [[ ! -e $lock_file ]]; then
+    print -u2 -- "ask-rogo-validate: lock was released during the check; retry"
+    exit 75
+  fi
+
   print -u2 -- "ask-rogo-validate: stale lock at $lock_file"
   print -u2 -- "Confirm no validation is running, then remove that file and retry."
   exit 69
