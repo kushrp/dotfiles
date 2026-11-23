@@ -239,6 +239,11 @@ in yourself. Do not ask me to run the login.
    Codex has its own computer use plugin. Give it the auth URL and the steps.
 3. Verify with one read, such as `kubectl get pods`, before you resume.
 
+When the failing command runs on the Mac mini over SSH, replace step 1 with
+`mini-gcloud-login` on the laptop. It starts the login on the mini and opens the
+sign-in in the laptop browser. Then do step 2 in the laptop browser and step 3
+on the mini.
+
 Do not drive this login from a Claude-in-Chrome tab group. On 2026-10-05 the
 Okta page there timed out on every reload.
 
