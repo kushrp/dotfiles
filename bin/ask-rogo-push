@@ -1,0 +1,14 @@
+#!/usr/bin/env zsh
+# Runs `git push <args>` once the machine-wide push slot is free, first in, first out.
+# Each push runs the ask-rogo pre-push hook; on Dec 3 2026, 18 hooks at once held load
+# near 400 and made every push take 10-45 minutes. Hooks still run.
+# HTTPS is kept because ~/.gitconfig's pushInsteadOf moves pushes to SSH, and GitHub
+# drops an idle SSH push while a long hook runs.
+set -u
+config=${TMPDIR:-/tmp}/ask-rogo-push.gitconfig
+grep -vi 'pushinsteadof' ~/.gitconfig > "$config.$$" && mv -f "$config.$$" "$config"
+GIT_CONFIG_GLOBAL=$config \
+ASK_ROGO_VALIDATION_LOCK=${TMPDIR:-/tmp}/ask-rogo-push.lock \
+ASK_ROGO_VALIDATION_SLOTS=${ASK_ROGO_PUSH_SLOTS:-1} \
+ASK_ROGO_VALIDATION_TIMEOUT=${ASK_ROGO_PUSH_TIMEOUT:-60m} \
+  exec "${0:A:h}/ask-rogo-validate" -- git push "$@"
