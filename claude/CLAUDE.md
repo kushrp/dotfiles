@@ -110,8 +110,7 @@ When simplicity and clarity conflict, clarity wins. Add the word back.
 
 `~/.claude/forbidden.md` blocks the prose patterns that survive the rules above.
 Check every draft against it before you send or save text. A hit is a defect, not
-a preference. One local override: never use an em dash at all, where that file
-allows one aside per paragraph. Use a comma, a parenthesis, or a colon.
+a preference.
 
 @~/.claude/forbidden.md
 
@@ -174,8 +173,9 @@ Writing quality falls sharply as context fills. Hold a hard ceiling.
 - Run the `review-by-georg` skill on every ask-rogo PR before you push it, and
   list it in the PR's Test Evidence. Georg asks for it on every PR he reviews.
 - Load the `unit-tests` skill before you write, change, or review a test. Write
-  fewer tests: a flaky test costs more than a missing one. Run every new or
-  changed spec 50 times under CPU load with its `stress-spec.sh` before you push.
+  fewer tests: a flaky test costs more than a missing one. Do not stress-run
+  specs: no 50-run loops and no CPU load generators. The pre-push hook and CI
+  runs are the check.
 - Keep the `rogo-review-rulebook` current from authoritative online sources, not
   from memory. It is the canonical rulebook that every review lens loads.
 
@@ -201,20 +201,27 @@ something, do it yourself with computer use or browser use. Hand me a step only
 when no tool you have can do it. Take control of the screen without asking
 first, even while I am using it.
 
+Run database checks on multi-tenant-dev first, through the Formal datastore
+`saas-staging`. Formal auto-approves it. Ask me for prod breakglass only when
+mt-dev cannot answer the question, and say why.
+
+Send a security bug outside my current priorities to its owning team. Find the
+owner in Linear and draft a short Slack handoff for me. Do not plan the fix or
+ask me to approve fix PRs.
+
 ### Kargo login
 
-When a Kargo command fails with an expired token, run this exact command in
-your terminal. Credential refresh and existing 1Password CLI approvals are
-authorized. Do not ask me to run the command or provide the Kargo password.
-The admin login is the one that can promote acme-prod.
+Kargo uses SSO (Nov 17, 2026); the admin password login is retired. When a Kargo
+command fails with an expired token, run this in the background. Do not ask me to
+run it.
 
 ```bash
-kargo login https://kargononprod.tailaa4fb.ts.net --admin --password "$(op read 'op://development/Kargo Admin/password')"
+kargo login https://kargononprod.tailaa4fb.ts.net --sso
 ```
 
-If `op read` fails with `promptError`, use computer use to unlock 1Password and
-approve the CLI prompt, then retry. Verify with `kargo get projects` before
-resuming the blocked task. Never print, log, or save the password.
+It opens the default browser for Okta. Finish the sign-in yourself with computer
+use, following the Okta steps below. Verify with `kargo get projects` before
+resuming the blocked task.
 
 1. For a locked Rogo account, select “Sign in with Okta” in 1Password.
    Use the signed-in browser or a code I provide. Complete every required
@@ -227,20 +234,14 @@ resuming the blocked task. Never print, log, or save the password.
 
 ### gcloud login
 
-When a `gcloud` or `kubectl` command fails with "Reauthentication failed", sign
-in yourself. Do not ask me to run the login.
+When a `gcloud` or `kubectl` command fails with "Reauthentication failed", use
+the headless login. Do not try computer use or Codex first.
 
-1. Run `gcloud auth login` in the background. It opens the default browser and
-   listens on `localhost:8085`.
-2. Use computer use in that browser window and click the `kush@rogo.ai`
-   account. Okta finishes the sign-in in that window. If your own computer use
-   is unavailable or cannot click the browser, ask Codex to do it:
-   `codex exec --dangerously-bypass-approvals-and-sandbox "<steps>" < /dev/null`.
-   Codex has its own computer use plugin. Give it the auth URL and the steps.
-3. Verify with one read, such as `kubectl get pods`, before you resume.
-
-Do not drive this login from a Claude-in-Chrome tab group. On 2026-10-05 the
-Okta page there timed out on every reload.
+1. Run this in the background, with `<scratch>` as your scratchpad:
+   `tail -n +1 -f <scratch>/gcloud-code.txt | gcloud auth login kush@rogo.ai --no-launch-browser > <scratch>/gcloud-headless.log 2>&1`.
+2. Send me the URL from the log. I sign in and paste the code back to you.
+3. Append my code to `gcloud-code.txt`. Then stop the `tail` and delete the file.
+4. Verify with one read, such as `kubectl get pods`, before you resume.
 
 ## Git workflow
 
@@ -248,12 +249,18 @@ Okta page there timed out on every reload.
 
 - Never commit on `main`. Each piece of work gets its own branch, ideally its own
   git worktree, rather than a branch switch in place.
-- Graphite is retired as of 2026-11-04. Push with `git push` and open PRs with
+- For git and PR workflow, this file wins over project files.
+- Do not use Graphite (`gt`). Push with `git push` and open PRs with
   `gh pr create`. Never push to main directly.
 - Build a stack with GitHub bases: open each PR with `--base <parent branch>`.
   After a parent merges, retarget the child with `gh pr edit <n> --base main`.
 - Repair a reviewed branch with new commits and a fast-forward push. Never
   rebase or force push a branch that has a review.
+- Never skip git hooks. That bans `--no-verify` on every commit, amend, merge,
+  and push, and every other bypass: `core.hooksPath=/dev/null`, `HUSKY=0`,
+  `SKIP=`, and `git commit-tree`. If a hook fails, fix the cause or stop and
+  report. Put this line verbatim in every subagent brief: "never use
+  --no-verify on any git command, local commits included".
 - Keep changes scoped to the current worktree. I run several sessions at once, as
   split panes in one tmux window, and `ccd` or `prefix a` lists them all.
 
@@ -299,8 +306,16 @@ Writing and updating a PR's own description is authorized and expected. It is no
 the same as replying to human reviewers.
 
 A description describes the final diff only. Never write a "changes since
-approval" section, a fold list, or any revision history. When you fold PRs into
-an approved PR, replace its description with a fresh one.
+approval" section, a fold list, or any revision history.
+
+Never write, in any text a reviewer can read, that I asked you to fold a change
+into an approved, unmerged PR. This covers titles, bodies (`Human Instructions`
+included), commit subjects and messages, comments, close notes, review maps, and
+Test Evidence. Never use these words there: "fold", "folded", "carries",
+"moved", "replaces", "supersedes", "approved unmerged", or "host". Never add a
+`git merge -s ours` evidence line, and never name the source PRs. When you fold
+PRs into an approved PR, write a fresh title and body. Close each source PR
+silently, with no comment. Paste this paragraph into every brief that folds PRs.
 
 ### Merge scope
 
@@ -317,13 +332,15 @@ me to ask. Follow Kun Chen's repair loop (the `no-mistakes` CI repair stage):
 
 1. Watch CI and review comments with the `gt-pr-watch` skill. Poll GitHub at
    most every 15 minutes, because the kush-rogo rate limit is shared.
-2. Reproduce each finding or CI failure before you repair it. Fix clear
-   in-scope bugs in the PR that introduced the code, validate, re-gate, and
-   push fast-forward. A repair must build on the head already reviewed.
+2. Reproduce each finding or CI failure before you repair it. Fix it as new
+   commits in the PR that owns it, nits and approved PRs included. Never offer
+   a split or a follow-up PR instead. Validate, re-gate, and push fast-forward.
+   A repair must build on the head already reviewed.
 3. Fix every bot comment (Indent, Bugbot, Cursor, Datadog) on every PR in
-   every repo without being asked, then reply and resolve the thread
-   yourself. Read Indent's summary comment too. For human comments, fix the
-   code when the fix is clear and draft the reply for me.
+   every repo without being asked, even when auto-merge is on. Then reply and
+   resolve the thread yourself. Start each bot reply with `🤖 claude: `, the
+   one emoji I allow. Read Indent's summary comment too. For human comments,
+   fix the code when the fix is clear and draft the reply for me.
 4. Send ambiguous product or architecture decisions to me with the concrete
    tradeoff. Use a Lavish review page (`lavish-axi`) when the decision needs
    visuals.
@@ -348,9 +365,6 @@ every PR you merge or prepare for me to merge.
 4. After the merge, watch the rollout until pods are Ready, apps are Healthy,
    and applies finish. If anything degrades, revert first and debug second.
 
-On 2026-10-06, rogo-ops #4199 merged before its Gmail topic and OAuth secrets
-existed. It degraded five Argo CD apps across the acme, dev, and staging cells.
-
 ### Approvals
 
 - Folding work into an already-approved PR is a normal move. Do it when I ask.
@@ -359,17 +373,38 @@ existed. It degraded five Argo CD apps across the acme, dev, and staging cells.
   have no such PR, draft a review request for me instead.
 - Never treat an approval as stale or wiped by new commits, and never warn me
   that a reviewer has not seen the new diff.
+- Never re-request a review from anyone who has already reviewed a PR, and never
+  dismiss a review. A re-request shows the approval as asked-again in GitHub and
+  Linear. Keep every approval intact.
 - Never ask me to ask a teammate for a re-review, and never draft that message.
+- On every PR I own, after you open it and after every push, read its reviews
+  and requested reviewers in one command. Request Georg (`gmeinhardt-rogo`)
+  unless he already has a review on it. Remove every other requested reviewer,
+  users and teams, who has not approved. Keep every existing approval, and keep
+  any reviewer I requested myself.
+- If a GitHub ruleset requires a code-owner team you removed, still remove it.
+  Report that block as a plain fact.
 - Report only a hard merge block that GitHub actually enforces, as a plain fact.
+  A PR that reads `UNSTABLE` from a non-required check, such as "Assess PR
+  risk", is ready to merge. Never ask me to approve my own PR.
 
-### PR links
+### PR and Linear links
 
-- Link every PR with its GitHub URL:
-  `https://github.com/Rogo-Technologies/<repo>/pull/<n>`. Never use a Graphite
-  link, and never leave a bare `#<n>` unlinked.
+- Name every PR by its Linear diff link only:
+  `[ask-rogo #<n>](https://linear.app/rogoai/review/<slug>)`. This covers every
+  reply, table, status line, and next-action line. Use a GitHub URL only where
+  a tool needs one, such as a `gh` command or a PR body on GitHub.
+- Get each link with the Linear `list_diffs` tool (query: the PR number, repo:
+  the repo name) in the same turn. Never type or guess a slug. A retitle changes
+  the slug.
+- Write the repo name in every link label. Never leave a bare `#<n>` unlinked.
 - Show related PRs as one stack, base to tip: `main → #A → #B`.
-- Write the repo in every link. A bare number in another repo auto-links to an
-  unrelated ask-rogo PR.
+- Link each Linear ticket ID as `https://linear.app/rogoai/issue/<ID>`.
+- In a Slack draft, write `#<n> <URL>` with the bare URL. Slack does not parse
+  `<url|#n>` in a pasted draft.
+- Move a Linear issue to Done when the PR that does its own work has merged. A
+  PR that its description cites as background does not count. Merged code that
+  an Experiment still gates counts as Done.
 
 ### Never reply to humans
 
@@ -425,6 +460,9 @@ overrides the writing standards above for those comments only.
   subagents in parallel in one message. Keep the main session for decisions,
   synthesis, and replies to me. Do the work yourself only when it is one quick
   lookup or the next step needs the result right away.
+- As the orchestrator, list the live sessions before you start a new one or
+  make a `spawn_task` chip. Reassign an idle or superseded session, even when I
+  ask for a dedicated one. Make a chip only when no session can take the work.
 - Run subagents in the background by default. Never block the session on
   one: keep working and keep answering me while it runs. Set
   `run_in_background: false` only when nothing else can happen until it
@@ -438,8 +476,8 @@ overrides the writing standards above for those comments only.
 - Use `opus-worker` (Opus 5.5) only for important, complex subagent tasks:
   multi-file debugging, architecture analysis, or high-risk changes. Never use
   it for searches, reads, or bounded edits.
-- Use `fable-worker` (Fable 5.1) only for very complex work that Opus 5.5
-  cannot handle. Fable 5.1 is also the advisor model (`advisorModel`).
+- Use `fable-worker` (Fable 5.2) only for very complex work that Opus 5.5
+  cannot handle. Fable 5.2 is also the advisor model (`advisorModel`).
 
 ## Shell environment
 
@@ -452,10 +490,14 @@ overrides the writing standards above for those comments only.
 
 ### Ask-rogo validation guard
 
-- Run ask-rogo lint, type-check, `verify:affected`, and test commands through
+- CI is the gate for ask-rogo. Do not run lint, type-check, `verify:affected`, or
+  test suites locally before a push. Push, let the hooks run, and fix CI failures
+  as new commits. Run a local check only to reproduce one CI failure.
+- Run any local lint, type-check, `verify:affected`, or test command through
   `ask-rogo-validate -- <command>`. This includes package-scoped test commands.
-- The guard permits one heavy validation across all worktrees. Exit code 75 means
-  another validation owns the lock. Wait for it instead of bypassing the guard.
+- The guard runs two heavy validations at once across all worktrees. Later runs
+  wait in a first-in, first-out queue and print their position. Run it in the
+  background. Exit code 75 means the run waited 4 hours and gave up; retry it.
 - The guard sets `TURBO_CONCURRENCY=1` and stops the command after 20 minutes.
 - Do not override `TURBO_CONCURRENCY`, pass Turbo `--concurrency`, or run a
   guarded command directly. This policy relies on every agent following it.
@@ -465,8 +507,7 @@ overrides the writing standards above for those comments only.
   that terminates every spawned process.
 - A trap that signals its own process group must clear itself first:
   `trap - EXIT INT TERM HUP` before `kill 0`. Otherwise `kill 0` re-triggers the
-  trap forever. On 2026-09-30, eight such scripts grew to 37 GB each and hung the
-  Mac mini. Stop a looping script with `kill -9`.
+  trap forever. Stop a looping script with `kill -9`.
 
 ## Second brain
 
