@@ -2,6 +2,7 @@
 
 set -u
 
+zmodload zsh/datetime
 guard=${GUARD_UNDER_TEST:-${0:A:h}/ask-rogo-validate}
 test_dir=$(mktemp -d "${TMPDIR:-/tmp}/ask-rogo-validate-test.XXXXXX")
 
@@ -42,26 +43,58 @@ separator_output=$(run_guard -- /usr/bin/printf '%s\n' "separator works") || fai
 concurrency=$(TURBO_CONCURRENCY=8 run_guard zsh -c 'print -r -- "$TURBO_CONCURRENCY"') || fail "concurrency override check failed"
 [[ $concurrency == "1" ]] || fail "inherited concurrency bypassed the guard: $concurrency"
 
-ready_file="$test_dir/ready"
-run_guard zsh -c 'touch "$1"; sleep 2' zsh "$ready_file" &
+wait_for_file() {
+  for _ in {1..60}; do
+    [[ -e $1 ]] && return 0
+    sleep 0.05
+  done
+  fail "$2"
+}
+
+# A second run takes the free slot instead of waiting behind the first.
+run_guard zsh -c 'touch "$1"; sleep 2' zsh "$test_dir/ready" &
 holder_pid=$!
+wait_for_file "$test_dir/ready" "slot 1 holder did not start"
+second_started=$EPOCHREALTIME
+run_guard true || fail "second slot run failed"
+(( EPOCHREALTIME - second_started < 1 )) || fail "second run waited although slot 2 was free"
+wait "$holder_pid" || fail "slot 1 holder failed"
+[[ ! -e "$test_dir/validation.lock" && ! -e "$test_dir/validation.lock.2" ]] || fail "finished runs left a slot behind"
 
-for _ in {1..40}; do
-  [[ -e "$ready_file" ]] && break
-  sleep 0.05
-done
+# With one slot, waiters run in arrival order.
+order_file="$test_dir/order"
+ASK_ROGO_VALIDATION_SLOTS=1 run_guard zsh -c 'touch "$1"; sleep 1.5' zsh "$test_dir/ready1" &
+holder_pid=$!
+wait_for_file "$test_dir/ready1" "queue holder did not start"
+ASK_ROGO_VALIDATION_SLOTS=1 run_guard zsh -c 'print first >> "$1"' zsh "$order_file" 2>/dev/null &
+first_pid=$!
+sleep 0.3
+ASK_ROGO_VALIDATION_SLOTS=1 run_guard zsh -c 'print second >> "$1"' zsh "$order_file" 2>/dev/null &
+second_pid=$!
+wait "$holder_pid" "$first_pid" "$second_pid" || fail "queued runs failed"
+[[ $(<"$order_file") == $'first\nsecond' ]] || fail "queue ran out of order: $(<"$order_file")"
+[[ -z $(print -r -- "$test_dir"/validation.lock.queue/*(N)) ]] || fail "queue left tickets behind"
 
-[[ -e "$ready_file" ]] || fail "lock holder did not start"
+# A waiter gives up with exit 75 after the maximum wait.
+ASK_ROGO_VALIDATION_SLOTS=1 run_guard zsh -c 'touch "$1"; sleep 3' zsh "$test_dir/ready2" &
+holder_pid=$!
+wait_for_file "$test_dir/ready2" "wait-cap holder did not start"
+set +e
+gave_up_output=$(ASK_ROGO_VALIDATION_SLOTS=1 ASK_ROGO_VALIDATION_MAX_WAIT=1 run_guard true 2>&1)
+gave_up_status=$?
+set -e
+[[ $gave_up_status -eq 75 ]] || fail "wait cap returned $gave_up_status"
+[[ $gave_up_output == *"gave up"* ]] || fail "wait cap message is unclear"
+wait "$holder_pid" || fail "wait-cap holder failed"
 
 set +e
-contention_output=$(run_guard true 2>&1)
-contention_status=$?
+nested_output=$(run_guard "$guard" true 2>&1)
+nested_status=$?
 set -e
 
-[[ $contention_status -eq 75 ]] || fail "contention returned $contention_status"
-[[ $contention_output == *"validation is already running"* ]] || fail "contention message is unclear"
-wait "$holder_pid" || fail "lock holder failed"
-[[ ! -e "$test_dir/validation.lock" ]] || fail "completed holder left the lock behind"
+[[ $nested_status -eq 64 ]] || fail "nested run returned $nested_status"
+[[ $nested_output == *"nested inside"* ]] || fail "nested run message is unclear"
+[[ ! -e "$test_dir/validation.lock" ]] || fail "nested run left the lock behind"
 
 timeout_pid_file="$test_dir/timeout-child.pid"
 set +e
@@ -114,8 +147,11 @@ set +e
 stale_output=$(run_guard true 2>&1)
 stale_status=$?
 set -e
-[[ $stale_status -eq 69 ]] || fail "stale lock returned $stale_status"
-[[ $stale_output == *"stale lock"* ]] || fail "stale lock message is unclear"
-[[ -e "$test_dir/validation.lock" ]] || fail "guard removed a stale lock automatically"
+# macOS shlock reclaims a dead PID's lock in about 1 of 10 attempts, so 0 is also correct here.
+if (( stale_status != 0 )); then
+  [[ $stale_status -eq 69 ]] || fail "stale lock returned $stale_status"
+  [[ $stale_output == *"stale lock"* ]] || fail "stale lock message is unclear"
+  [[ -e "$test_dir/validation.lock" ]] || fail "guard removed a stale lock automatically"
+fi
 
 print -- "PASS: ask-rogo validation guard"
