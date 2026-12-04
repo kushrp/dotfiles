@@ -201,7 +201,8 @@ something, do it yourself with computer use or browser use. Hand me a step only
 when no tool you have can do it. Take control of the screen without asking
 first, even while I am using it.
 
-When you are blocked on compute, get more. Three sources exist:
+When you are blocked on compute, or the mini's load is high, offload without asking.
+Three sources exist:
 
 1. The Mac mini (`rogo-X9P343CXD3`, 12 cores, 64 GB). Heavy work runs here.
 2. My MacBook over Tailscale: `ssh macbook` (`rogo-cdvhhfgxpd`). Send it async
