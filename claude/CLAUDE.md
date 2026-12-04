@@ -201,6 +201,14 @@ something, do it yourself with computer use or browser use. Hand me a step only
 when no tool you have can do it. Take control of the screen without asking
 first, even while I am using it.
 
+When you are blocked on compute, get more. Three sources exist:
+
+1. The Mac mini (`rogo-X9P343CXD3`, 12 cores, 64 GB). Heavy work runs here.
+2. My MacBook over Tailscale: `ssh macbook` (`rogo-cdvhhfgxpd`). Send it async
+   work such as codex gates, reviews, and long validations, and use its CPU and
+   memory. Use a new worktree there, never its main checkout.
+3. A new Shrek session (`delegate-to-shrek`) for work that can run in parallel.
+
 Run database checks on multi-tenant-dev first, through the Formal datastore
 `saas-staging`. Formal auto-approves it. Ask me for prod breakglass only when
 mt-dev cannot answer the question, and say why.
