@@ -178,8 +178,10 @@ Writing quality falls sharply as context fills. Hold a hard ceiling.
   runs are the check.
 - Keep the `rogo-review-rulebook` current from authoritative online sources, not
   from memory. It is the canonical rulebook that every review lens loads.
-- Before you call a PR ready, ask the Linear agent on its Linear review page
-  what risks, regressions, or improvements it sees. Judge each answer against
+- Before you call a PR ready, ask the Linear agent what risks, regressions, or
+  improvements it sees in the PR. Open the PR's Linear review page and click the
+  arrow button next to "Queue for merge". It opens the agent chat for that PR.
+  Never ask in a review comment, because review comments sync to the GitHub PR. Judge each answer against
   the race bar below. Add the ones that pass as new commits. List the rest as
   Known limits or as "considered, not taken".
 
