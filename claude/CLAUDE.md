@@ -178,6 +178,24 @@ Writing quality falls sharply as context fills. Hold a hard ceiling.
   runs are the check.
 - Keep the `rogo-review-rulebook` current from authoritative online sources, not
   from memory. It is the canonical rulebook that every review lens loads.
+- Before you call a PR ready, ask the Linear agent on its Linear review page
+  what risks, regressions, or improvements it sees. Judge each answer against
+  the race bar below. Add the ones that pass as new commits. List the rest as
+  Known limits or as "considered, not taken".
+
+### Race and edge-case bar
+
+Fix a race or edge case in code only when both conditions hold:
+
+1. A customer can see it: lost data, a wrong or duplicate email, a wrong
+   charge, or a stuck run that does not recover.
+2. It happens at normal load, or someone reported it.
+
+Otherwise, add a Known limits line with a trigger to revisit it, such as "pick
+this up if a customer reports X". Keep a one-line fix that prevents data loss,
+even for a rare race. A new table, column, persisted field, or state machine
+needs evidence that the race really happens. Triage every adversarial review
+finding, Astra included, against this bar before you write code.
 
 ### Infrastructure
 
@@ -478,6 +496,9 @@ overrides the writing standards above for those comments only.
   one: keep working and keep answering me while it runs. Set
   `run_in_background: false` only when nothing else can happen until it
   returns.
+- Sessions you start with `start_session` (parent threads) run on Opus 5.5
+  (`claude-opus-5-5`). Set it with `set_session_model` right after the start.
+  Their subagents follow the subagent rules below.
 - Subagents use Sonnet 5.5 and Haiku 5.5 only, never Haiku 4.5 or Sonnet 5.
   `settings.json` pins the `sonnet` and `haiku` aliases to those versions.
 - Subagents run on Sonnet 5.5 by default (`CLAUDE_CODE_SUBAGENT_MODEL`). Send
