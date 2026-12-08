@@ -29,3 +29,6 @@ export _ZO_DOCTOR=0
 # Snowflake SSO (externalbrowser) logins open in the background and their leftover
 # tabs close themselves. Other URLs open normally. The script is local to the Mac mini.
 [ -x "$HOME/.local/bin/snowflake-sso-browser" ] && export BROWSER="$HOME/.local/bin/snowflake-sso-browser"
+
+# Zscaler inspects auth.openai.com; /etc/zshenv bundle lacks its root. Codex prefers this over SSL_CERT_FILE.
+[[ -r "$HOME/.config/codex-ca/ca.pem" ]] && export CODEX_CA_CERTIFICATE="$HOME/.config/codex-ca/ca.pem"
