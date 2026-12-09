@@ -190,7 +190,7 @@ def install(home, config, apply, adopt=False, quiet=False):
                 if source.is_file() and os.access(source, os.X_OK) and ".test." not in source.name]
     sources += [(agents, home / ".agents")]
     instructions = dotfiles / "claude/CLAUDE.md"
-    for name in (".claude/CLAUDE.md", ".claude/AGENTS.md", ".codex/AGENTS.md",
+    for name in (".claude/CLAUDE.md", ".codex/AGENTS.md",
                  ".config/opencode/AGENTS.md", ".gemini/GEMINI.md"):
         sources.append((instructions, home / name))
     sources.append((dotfiles / "claude/forbidden.md", home / ".claude/forbidden.md"))
@@ -203,6 +203,10 @@ def install(home, config, apply, adopt=False, quiet=False):
     preserve_local_shell(home, dotfiles, apply)
     for source, target in sources:
         link(source, target, backup, apply)
+    # Claude Code loads ~/.claude/AGENTS.md next to CLAUDE.md, so the old link doubled the rules.
+    retired = home / ".claude/AGENTS.md"
+    if apply and retired.is_symlink() and retired.resolve() == instructions.resolve():
+        retired.unlink()
     skill_args = ["bash", agents / "bin/sync-skills.sh", "--home", home, "--agents-root", agents]
     if apply:
         skill_args.append("--apply")

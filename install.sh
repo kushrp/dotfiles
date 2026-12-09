@@ -243,7 +243,7 @@ link_file() {
   if [[ -e "$dst" || -L "$dst" ]]; then
     ensure_backup_dir
     # Key the backup on the destination path. Several links share a basename
-    # (three AGENTS.md), so a basename key silently keeps only the last one.
+    # (two AGENTS.md), so a basename key silently keeps only the last one.
     mv "$dst" "$BACKUP_DIR/$(printf '%s' "${dst#"$HOME"/}" | tr / -)" \
       || { fail "backup $dst"; return; }
   fi
@@ -451,8 +451,9 @@ setup_agents() {
   # One global instructions file, read under every name each harness looks for.
   # Grok and Cursor are deliberately absent: Grok loads ~/.claude/CLAUDE.md through
   # Claude compat and scans ~/.cursor/ the same way, so a file in either place
-  # would load the same rules twice.
-  link_file "$DOTFILES/claude/CLAUDE.md" "$HOME/.claude/AGENTS.md"
+  # would load the same rules twice. ~/.claude/AGENTS.md is absent for the same
+  # reason: Claude Code loads it alongside ~/.claude/CLAUDE.md.
+  [[ -L "$HOME/.claude/AGENTS.md" ]] && rm -f "$HOME/.claude/AGENTS.md"
   link_file "$DOTFILES/claude/CLAUDE.md" "$HOME/.codex/AGENTS.md"
   link_file "$DOTFILES/claude/CLAUDE.md" "$HOME/.config/opencode/AGENTS.md"
   link_file "$DOTFILES/claude/CLAUDE.md" "$HOME/.gemini/GEMINI.md"
