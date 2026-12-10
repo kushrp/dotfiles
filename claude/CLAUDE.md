@@ -144,8 +144,8 @@ Writing quality falls sharply as context fills. Hold a hard ceiling.
   ladder in order: skip it if unneeded, reuse existing code, use the standard
   library, use a platform feature, use an installed dependency, then write the
   minimum.
-- Run `ponytail-review` on a diff before the pre-push gate, and `ponytail-audit`
-  when asked where code can shrink.
+- Run `ponytail-audit` when asked where code can shrink. The full gate runs
+  `ponytail-review` before a PR is marked ready.
 - Repository rules win over ponytail. In ask-rogo, a vetted library beats
   hand-rolled text or data handling, and new TypeScript is written in Effect
   with typed errors, even when that adds lines.
@@ -170,8 +170,13 @@ Writing quality falls sharply as context fills. Hold a hard ceiling.
   (`apps/backend`, `apps/rogo-agent`, `apps/frontend`, `packages/*`). It carries
   the patterns Rogo reviewers flag that lint does not catch: tenant scoping,
   error handling, reuse, naming, transactions, and scope discipline.
-- Run the `review-by-georg` skill on every ask-rogo PR before you push it, and
-  list it in the PR's Test Evidence. Georg asks for it on every PR he reviews.
+- Run the `review-by-georg` skill on the diff before every push, and list it in
+  the PR's Test Evidence. Georg asks for it on every PR he reviews. It is the only
+  pre-push check.
+- Open every PR as a draft (`gh pr create --draft`). Before `gh pr ready`, run the
+  `rogo-ts-effect-reviewer` gate on the PR head until it returns PASS: the Opus
+  review, review-by-georg, ponytail-review, Codex, Cursor, and the Fable
+  regression pass over the full diff against `origin/main`. A hook enforces both.
 - Load the `unit-tests` skill before you write, change, or review a test. Write
   fewer tests: a flaky test costs more than a missing one. Do not stress-run
   specs: no 50-run loops and no CPU load generators. The pre-push hook and CI
