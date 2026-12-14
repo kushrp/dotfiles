@@ -563,9 +563,7 @@ overrides the writing standards above for those comments only.
 - Follow the brain capture flow for every vault write. Scrub secrets before
   writing. Store durable diagrams and HTML companions beside a linked vault note.
   Return the canonical note path when the work finishes.
-- Redirect skill and tool outputs to the vault, including document review reports.
-  Do not create durable planning or review stores in repos, worktrees, Desktop,
-  Downloads, or temporary directories. This rule overrides skill output defaults.
+- Write new brainstorms, debates between models, review reports and model outputs to the brain inbox, ~/.brain-inbox/<date>/, with kind, agent, project and source in frontmatter. The importer files them into the vault every 3 hours. Revise an existing vault note in place. Do not leave durable notes only in repos, worktrees, Desktop, Downloads, or temporary directories. This rule overrides skill output defaults.
 - Keep every raw design doc and review in the vault for good, including after the
   living brain ingests it. Ingestion reads a note; it never replaces or deletes it.
   Raw chat transcripts are the exception: they may move to the raw archive
