@@ -524,3 +524,7 @@ export PATH="$HOME/.grok/bin:$PATH"
 [ -f '/Users/kushrustagi/.openclaw/completions/openclaw.zsh' ] && source '/Users/kushrustagi/.openclaw/completions/openclaw.zsh'
 
 . "$HOME/.local/bin/env"
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/kushrustagi/.local/bin:$PATH"

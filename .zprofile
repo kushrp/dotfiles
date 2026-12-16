@@ -14,3 +14,7 @@ elif [[ -x /usr/local/bin/brew ]]; then
 fi
 
 [[ -r "$HOME/.zprofile.local" ]] && source "$HOME/.zprofile.local"
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/kushrustagi/.local/bin:$PATH"

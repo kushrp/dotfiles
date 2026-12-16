@@ -377,6 +377,8 @@ me to ask. Follow Kun Chen's repair loop (the `no-mistakes` CI repair stage):
    resolve the thread yourself. Start each bot reply with `🤖 claude: `, the
    one emoji I allow. Read Indent's summary comment too. For human comments,
    fix the code when the fix is clear and draft the reply for me.
+   Never leave a bot comment open for me to resolve. Sweep every open PR I
+   own for unresolved bot threads after every push and at every watch tick.
 4. Send ambiguous product or architecture decisions to me with the concrete
    tradeoff. Use a Lavish review page (`lavish-axi`) when the decision needs
    visuals.
@@ -447,6 +449,9 @@ every PR you merge or prepare for me to merge.
 - Never post, comment, reply, or resolve on anything human-facing: PRs, Notion,
   or Slack. Draft the text and I will send it.
 - Bot comments, such as Bugbot, are yours to handle directly.
+- Exception: post every approval or review request yourself in the Slack
+  channel #brain-bots, without asking me. Start the message with `[bot]`
+  and tag Umer Haider and Georg Meinhardt.
 
 ### Review comments in Kush's voice
 
@@ -499,6 +504,11 @@ overrides the writing standards above for those comments only.
 - As the orchestrator, list the live sessions before you start a new one or
   make a `spawn_task` chip. Reassign an idle or superseded session, even when I
   ask for a dedicated one. Make a chip only when no session can take the work.
+- Reuse an idle or dead session for new independent work before you start
+  another. Archive a session you started only when its work has shipped: every
+  PR it owns is merged, any flag or study it set up is live, and it holds no
+  unpushed commits. A PR that waits on me or a reviewer is not shipped.
+  Import its durable learnings into the second brain before you archive it.
 - Run subagents in the background by default. Never block the session on
   one: keep working and keep answering me while it runs. Set
   `run_in_background: false` only when nothing else can happen until it
@@ -568,9 +578,7 @@ overrides the writing standards above for those comments only.
 - Follow the brain capture flow for every vault write. Scrub secrets before
   writing. Store durable diagrams and HTML companions beside a linked vault note.
   Return the canonical note path when the work finishes.
-- Redirect skill and tool outputs to the vault, including document review reports.
-  Do not create durable planning or review stores in repos, worktrees, Desktop,
-  Downloads, or temporary directories. This rule overrides skill output defaults.
+- Write new brainstorms, debates between models, review reports and model outputs to the brain inbox, ~/.brain-inbox/<date>/, with kind, agent, project and source in frontmatter. The importer files them into the vault every 3 hours. Revise an existing vault note in place. Do not leave durable notes only in repos, worktrees, Desktop, Downloads, or temporary directories. This rule overrides skill output defaults.
 - Keep every raw design doc and review in the vault for good, including after the
   living brain ingests it. Ingestion reads a note; it never replaces or deletes it.
   Raw chat transcripts are the exception: they may move to the raw archive
