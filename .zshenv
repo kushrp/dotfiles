@@ -32,3 +32,6 @@ export _ZO_DOCTOR=0
 
 # Zscaler inspects auth.openai.com; /etc/zshenv bundle lacks its root. Codex prefers this over SSL_CERT_FILE.
 [[ -r "$HOME/.config/codex-ca/ca.pem" ]] && export CODEX_CA_CERTIFICATE="$HOME/.config/codex-ca/ca.pem"
+
+# gcloud: its 3.14 virtenv lacks ssl.PROTOCOL_TLSv1; pin a Python with a working ssl module
+export CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.12
