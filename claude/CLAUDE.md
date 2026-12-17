@@ -173,6 +173,10 @@ Writing quality falls sharply as context fills. Hold a hard ceiling.
 - Run the `review-by-georg` skill on the diff before every push, and list it in
   the PR's Test Evidence. Georg asks for it on every PR he reviews. It is the only
   pre-push check.
+- Attach before and after screenshots, or a full video, to every PR that changes
+  UI. Capture "before" on the base branch and "after" on the PR head, on the same
+  screens, from a signed-in local spore. Put them in Test Evidence as GitHub or
+  Linear attachments. Never commit images or videos to the repo.
 - Open every PR as a draft (`gh pr create --draft`). Before `gh pr ready`, run the
   `rogo-ts-effect-reviewer` gate on the PR head until it returns PASS: the Opus
   review, review-by-georg, ponytail-review, Codex, Cursor, and the Fable
