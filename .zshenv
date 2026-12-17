@@ -34,4 +34,8 @@ export _ZO_DOCTOR=0
 [[ -r "$HOME/.config/codex-ca/ca.pem" ]] && export CODEX_CA_CERTIFICATE="$HOME/.config/codex-ca/ca.pem"
 
 # gcloud: its 3.14 virtenv lacks ssl.PROTOCOL_TLSv1; pin a Python with a working ssl module
-export CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.12
+# that this Mac has (the two Macs have different versions).
+for p in /opt/homebrew/bin/python3.{12,13}; do
+  [ -x "$p" ] && export CLOUDSDK_PYTHON="$p" && break
+done
+unset p
